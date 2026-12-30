@@ -1,4 +1,4 @@
-<!doctype html><html lang="fa"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}</style></head><body>
+<!doctype html><html lang="fa"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1"><style>body{margin:0}</style></head><body>
 <title>Yazdi Poster Studio</title>
 <meta name="claude:search" content="ویرایشگر پوستر علمی فارسی. متن، جدول و تصویر پوستر روز پروژه ASTRA-X را تغییر دهید و خروجی PDF، PowerPoint و Word بگیرید. Persian poster editor with PPTX import.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -30,6 +30,9 @@ textarea,input[type=text],input[type=number]{font:inherit;width:100%;box-sizing:
 textarea{resize:vertical;line-height:1.8;font-size:16px}input{font-size:16px}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}.row label{font-size:12px;color:var(--muted)}.row input[type=number]{width:74px}
 .row button{padding:4px 12px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.wrap{touch-action:manipulation}
+input[type=text],input[type=number],textarea{font-size:16px!important}
+.row a{color:var(--accent)}
 .tbl{overflow-x:auto}.tbl table{border-collapse:collapse;width:100%}.tbl td{padding:2px;min-width:84px}
 details{margin-bottom:10px}summary{cursor:pointer}
 </style>
@@ -44,7 +47,11 @@ details{margin-bottom:10px}summary{cursor:pointer}
 <button id="reset">بازگشت به نسخهٔ اصلی</button>
 </div>
 <details class="card"><summary>فونت‌های دانشگاه (B Nazanin و B Titr)</summary>
-<p class="sub">فایل ttf را اینجا انتخاب کنید تا در پیش‌نمایش و PDF استفاده شود. بدون آن، فونت جایگزین Amiri به کار می‌رود.</p>
+<p class="sub">فونت‌ها را دانلود کنید یا فایل ttf خودتان را انتخاب کنید تا در پیش‌نمایش و PDF استفاده شود. بدون آن، فونت جایگزین Amiri به کار می‌رود.</p>
+<div class="row"><button type="button" class="go" id="getf">دانلود و فعال‌سازی هر دو فونت</button></div>
+<div class="row">ذخیرهٔ فایل برای نصب روی گوشی:
+<a target="_blank" rel="noopener" href="https://github.com/mjdousti/Fixed_Persian_Fonts/raw/b0d716abd9f7f5519de95b08a3b1cc083c35f1dc/B%20fonts/B%20Nazanin.ttf">B Nazanin</a>
+<a target="_blank" rel="noopener" href="https://github.com/mjdousti/Fixed_Persian_Fonts/raw/b0d716abd9f7f5519de95b08a3b1cc083c35f1dc/B%20fonts/B%20Titr%20Bold.ttf">B Titr</a></div>
 <div class="row"><label class="file">B Nazanin<input type="file" id="f1" accept=".ttf,.otf"></label><label class="file">B Titr<input type="file" id="f2" accept=".ttf,.otf"></label><span id="fst" class="sub"></span></div></details>
 <div id="msg" role="status">در حال باز کردن پوستر…</div>
 <main><div class="left"><canvas id="view"></canvas></div><div id="fields"></div></main>
@@ -368,10 +375,22 @@ for(const [btn,ext,make] of [["xpdf","pdf",pdf],["xppt","pptx",pptx],["xdoc","do
 function db(){return new Promise((ok,no)=>{const q=indexedDB.open("yazdi-poster",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
 async function store(key,val){try{const d=await db();await new Promise((ok,no)=>{const t=d.transaction("kv","readwrite");val===null?t.objectStore("kv").delete(key):t.objectStore("kv").put(val,key);t.oncomplete=ok;t.onerror=no})}catch(e){}}
 async function fetchStored(key){try{const d=await db();return await new Promise(ok=>{const q=d.transaction("kv").objectStore("kv").get(key);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(undefined)})}catch(e){}}
-async function addFont(alias,buf){const f=new FontFace(alias,buf);await f.load();document.fonts.add(f)}
+async function addFont(alias,buf){const f=new FontFace(alias,buf,{weight:"100 900"});await f.load();document.fonts.add(f)}
 for(const [id,alias] of [["f1","YNazanin"],["f2","YTitr"]])$(id).onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
   try{const b=await file.arrayBuffer();await addFont(alias,b.slice(0));await store(alias,b);$("fst").textContent="بارگذاری شد: "+file.name;redraw()}catch(x){$("fst").textContent="این فایل فونت خوانده نشد"}
+};
+const CDN="https://cdn.jsdelivr.net/gh/mjdousti/Fixed_Persian_Fonts@b0d716abd9f7f5519de95b08a3b1cc083c35f1dc/B%20fonts/";
+$("getf").onclick=async()=>{
+  $("getf").disabled=true;$("fst").textContent="در حال دانلود فونت‌ها…";
+  try{
+    for(const [file,alias] of [["B%20Nazanin.ttf","YNazanin"],["B%20Titr%20Bold.ttf","YTitr"]]){
+      const res=await fetch(CDN+file);if(!res.ok)throw new Error(res.status);
+      const b=await res.arrayBuffer();await addFont(alias,b.slice(0));await store(alias,b);
+    }
+    $("fst").textContent="B Nazanin و B Titr فعال شدند";redraw();
+  }catch(e){$("fst").textContent="دانلود نشد. از پیوندهای زیر فایل‌ها را بگیرید و با دو دکمهٔ انتخاب فونت بارگذاری کنید."}
+  $("getf").disabled=false;
 };
 /* ---------- start ---------- */
 const template=()=>Uint8Array.from(atob(TEMPLATE),c=>c.charCodeAt(0));
