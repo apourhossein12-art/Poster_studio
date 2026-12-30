@@ -244,9 +244,9 @@ function fields(){
     const head=h("header");card.append(head);
     if(el.type==="text"){
       const ps=paras(el.body),first=(ps[0]?.text||"متن").slice(0,28);nt++;
-      head.append(h("h2",null,first),h("span",{className:"warn",id:"w"+i}));
-      const ta=h("textarea",{id:"t"+i,dir:"auto",value:ps.map(p=>p.text).join("\n"),rows:Math.min(10,Math.max(2,Math.ceil(ps.reduce((s,p)=>s+p.text.length,0)/48)+ps.length-1))});
-      ta.oninput=()=>{setText(el.body,ta.value);changed()};
+      head.append(h("h2",{dir:"auto"},first),h("span",{className:"warn",id:"w"+i}));
+      const ta=h("textarea",{id:"t"+i,dir:/[\u0600-\u06ff]/.test(ps.map(p=>p.text).join(""))?"rtl":"ltr",value:ps.map(p=>p.text).join("\n"),rows:Math.min(10,Math.max(2,Math.ceil(ps.reduce((s,p)=>s+p.text.length,0)/48)+ps.length-1))});
+      ta.oninput=()=>{setText(el.body,ta.value);autosize(ta);changed()};
       const row=h("div",{className:"row"},h("label",null,"اندازهٔ فونت"));
       const lab=h("span",null,String(ps[ps.length>1?1:0]?.size||""));
       for(const [s,d] of [["−",-1],["+",1]])row.append(h("button",{type:"button",textContent:s,onclick:()=>{resize(el.body,d);const q=paras(el.body);lab.textContent=String(q[q.length>1?1:0].size);changed()}}));
@@ -265,7 +265,11 @@ function fields(){
     }
     root.append(card);
   }
+  root.querySelectorAll("textarea").forEach(autosize);
 }
+function autosize(t){t.style.height="auto";t.style.height=t.scrollHeight+2+"px"}
+addEventListener("resize",()=>document.querySelectorAll("#fields textarea").forEach(autosize));
+document.fonts.ready.then(()=>document.querySelectorAll("#fields textarea").forEach(autosize));
 function grow(el,d){const trs=kids(el.tbl,"tr");el.h+=d*+trs[trs.length-1].getAttribute("h");place(el)}
 async function replaceImage(el,file){
   try{
